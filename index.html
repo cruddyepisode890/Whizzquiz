@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Quiz App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa, #c3cfe2, #f5f7fa, #c3cfe2);
+            background-size: 400% 400%;
+            animation: animated-gradient 15s ease infinite;
+        }
+        .quiz-container {
+            transition: all 0.3s ease;
+        }
+        .answer-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .answer-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+        .correct {
+            background-color: #22c55e !important; /* Green-500 */
+            color: white !important;
+            border-color: #16a34a !important; /* Green-600 */
+            transform: scale(1.05);
+        }
+        .incorrect {
+            background-color: #ef4444 !important; /* Red-500 */
+            color: white !important;
+            border-color: #dc2626 !important; /* Red-600 */
+        }
+        .timer-bar {
+            transition: width 1s linear;
+        }
+        select {
+             transition: all 0.2s ease-in-out;
+        }
+        select:hover {
+            border-color: #6366f1; /* indigo-500 */
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        #start-btn, #restart-btn, #explain-btn {
+            transition: all 0.2s ease-in-out;
+        }
+         #start-btn:hover:not(:disabled), #restart-btn:hover:not(:disabled), #explain-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+        #explain-btn:hover:not(:disabled) {
+            box-shadow: 0 4px 20px rgba(14, 165, 233, 0.4);
+        }
+
+        /* Animations */
+        @keyframes animated-gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        .animate-slide-in-up {
+            animation: slideInUp 0.5s ease-out forwards;
+        }
+        .question-text-animation {
+             animation: slideInUp 0.4s ease-out forwards;
+        }
+        .answer-btn-animation {
+            animation: slideInUp 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="quiz-container w-full max-w-2xl bg-white p-6 sm:p-8 rounded-2xl shadow-lg">
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-3xl sm:text-4xl font-bold mb-4 text-slate-900 animate-slide-in-up">Quiz Customization</h1>
+            <p class="text-slate-600 mb-8 animate-slide-in-up" style="animation-delay: 100ms;">Select your topic, difficulty, and number of questions.</p>
+            
+            <div class="space-y-6 text-left animate-slide-in-up" style="animation-delay: 200ms;">
+                <div>
+                    <label for="topic-select" class="block text-sm font-medium text-slate-700 mb-2">Topic</label>
+                    <select id="topic-select" class="block w-full p-3 border border-slate-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="general">General Knowledge</option>
+                        <option value="science">Science & Nature</option>
+                        <option value="history">History</option>
+                        <option value="api">Random from Web</option>
+                    </select>
+                </div>
+                
+                 <div>
+                    <label for="difficulty-select" class="block text-sm font-medium text-slate-700 mb-2">Difficulty</label>
+                    <select id="difficulty-select" class="block w-full p-3 border border-slate-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="questions-select" class="block text-sm font-medium text-slate-700 mb-2">Number of Questions</label>
+                    <select id="questions-select" class="block w-full p-3 border border-slate-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button id="start-btn" class="w-full mt-8 bg-indigo-600 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-indigo-700 transition-colors duration-300 flex items-center justify-center disabled:bg-indigo-400 animate-slide-in-up" style="animation-delay: 300ms;">
+                <span id="start-btn-text">Start Quiz</span>
+                <svg id="loading-spinner" class="animate-spin ml-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <!-- Timer and Progress -->
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <p id="progress-text" class="text-sm font-medium text-slate-600">Question 1/10</p>
+                    <div class="flex items-center space-x-2">
+                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-500"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        <p id="timer-text" class="text-lg font-bold text-slate-900">15</p>
+                    </div>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5">
+                    <div id="timer-bar" class="bg-indigo-600 h-2.5 rounded-full" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Question -->
+            <h2 id="question-text" class="text-xl sm:text-2xl font-bold mb-6 text-slate-900"></h2>
+            
+            <!-- Answers -->
+            <div id="answer-buttons" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Answer buttons will be dynamically inserted here -->
+            </div>
+
+            <div class="mt-8 text-center">
+                <p id="feedback-text" class="text-lg font-medium h-6"></p>
+            </div>
+        </div>
+
+        <!-- Score Screen -->
+        <div id="score-screen" class="hidden text-center">
+            <h1 class="text-3xl sm:text-4xl font-bold mb-4 text-slate-900">Quiz Complete!</h1>
+            <p class="text-slate-600 mb-2">Your final score is:</p>
+            <p id="score-text" class="text-5xl font-extrabold text-indigo-600 mb-8">0 / 0</p>
+            <button id="restart-btn" class="w-full sm:w-auto bg-indigo-600 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-indigo-700 transition-colors duration-300">
+                Play Again
+            </button>
+            <button id="explain-btn" class="w-full sm:w-auto mt-4 bg-sky-500 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-sky-600 transition-colors duration-300 flex items-center justify-center hidden">
+                ✨ Explain My Mistakes
+            </button>
+        </div>
+    </div>
+
+    <!-- Explanation Modal -->
+    <div id="explanation-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 hidden animate-fade-in z-50">
+        <div class="bg-white rounded-2xl shadow-lg w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-slate-900">✨ Answer Explanations</h2>
+                <button id="close-modal-btn" class="text-slate-500 hover:text-slate-800 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <div id="explanation-loader" class="text-center hidden">
+                     <svg class="animate-spin mx-auto h-10 w-10 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="mt-4 text-slate-600">Generating explanations with Gemini AI...</p>
+                </div>
+                <div id="explanation-text-container" class="prose max-w-none"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const scoreScreen = document.getElementById('score-screen');
+
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const explainBtn = document.getElementById('explain-btn');
+        const startBtnText = document.getElementById('start-btn-text');
+        const loadingSpinner = document.getElementById('loading-spinner');
+
+        const topicSelect = document.getElementById('topic-select');
+        const difficultySelect = document.getElementById('difficulty-select');
+        const questionsSelect = document.getElementById('questions-select');
+
+        const questionText = document.getElementById('question-text');
+        const answerButtons = document.getElementById('answer-buttons');
+        const progressText = document.getElementById('progress-text');
+        const scoreText = document.getElementById('score-text');
+        const timerText = document.getElementById('timer-text');
+        const timerBar = document.getElementById('timer-bar');
+        const feedbackText = document.getElementById('feedback-text');
+        
+        const explanationModal = document.getElementById('explanation-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const explanationLoader = document.getElementById('explanation-loader');
+        const explanationTextContainer = document.getElementById('explanation-text-container');
+
+
+        // --- Quiz Data ---
+        // Expanded question pools
+        const allQuestions = {
+             general: [
+                { question: "What is the capital of France?", answers: [{ text: "Berlin", correct: false }, { text: "Madrid", correct: false }, { text: "Paris", correct: true }, { text: "Rome", correct: false }] },
+                { question: "Which planet is known as the Red Planet?", answers: [{ text: "Earth", correct: false }, { text: "Mars", correct: true }, { text: "Jupiter", correct: false }, { text: "Venus", correct: false }] },
+                { question: "What is the largest mammal in the world?", answers: [{ text: "Elephant", correct: false }, { text: "Blue Whale", correct: true }, { text: "Giraffe", correct: false }, { text: "Great White Shark", correct: false }] },
+                { question: "Who wrote 'Romeo and Juliet'?", answers: [{ text: "Charles Dickens", correct: false }, { text: "Jane Austen", correct: false }, { text: "William Shakespeare", correct: true }, { text: "Mark Twain", correct: false }] },
+                { question: "What is the main ingredient in guacamole?", answers: [{ text: "Tomato", correct: false }, { text: "Avocado", correct: true }, { text: "Onion", correct: false }, { text: "Lime", correct: false }] },
+                { question: "How many continents are there?", answers: [{ text: "5", correct: false }, { text: "6", correct: false }, { text: "7", correct: true }, { text: "8", correct: false }] },
+                { question: "What is the currency of Japan?", answers: [{ text: "Yuan", correct: false }, { text: "Won", correct: false }, { text: "Yen", correct: true }, { text: "Rupee", correct: false }] },
+                { question: "Which ocean is the largest?", answers: [{ text: "Atlantic", correct: false }, { text: "Indian", correct: false }, { text: "Arctic", correct: false }, { text: "Pacific", correct: true }] },
+                { question: "What is the tallest mountain in the world?", answers: [{ text: "K2", correct: false }, { text: "Mount Everest", correct: true }, { text: "Kangchenjunga", correct: false }, { text: "Lhotse", correct: false }] },
+                { question: "Who painted the Mona Lisa?", answers: [{ text: "Vincent van Gogh", correct: false }, { text: "Pablo Picasso", correct: false }, { text: "Leonardo da Vinci", correct: true }, { text: "Claude Monet", correct: false }] },
+                { question: "Which country is known as the Land of the Rising Sun?", answers: [{ text: "China", correct: false }, { text: "South Korea", correct: false }, { text: "Japan", correct: true }, { text: "Thailand", correct: false }] },
+                { question: "What is the smallest prime number?", answers: [{ text: "0", correct: false }, { text: "1", correct: false }, { text: "2", correct: true }, { text: "3", correct: false }] },
+                { question: "In which city is the famous landmark 'The Colosseum' located?", answers: [{ text: "Athens", correct: false }, { text: "Rome", correct: true }, { text: "Cairo", correct: false }, { text: "Istanbul", correct: false }] },
+                { question: "What is the hardest natural substance on Earth?", answers: [{ text: "Gold", correct: false }, { text: "Iron", correct: false }, { text: "Diamond", correct: true }, { text: "Quartz", correct: false }] },
+                { question: "How many sides does a hexagon have?", answers: [{ text: "5", correct: false }, { text: "6", correct: true }, { text: "7", correct: false }, { text: "8", correct: false }] }
+            ],
+            science: [
+                { question: "What is the chemical symbol for water?", answers: [{ text: "O2", correct: false }, { text: "CO2", correct: false }, { text: "H2O", correct: true }, { text: "NaCl", correct: false }] },
+                { question: "At what temperature does water boil at sea level?", answers: [{ text: "90°C", correct: false }, { text: "100°C", correct: true }, { text: "110°C", correct: false }, { text: "120°C", correct: false }] },
+                { question: "What force pulls objects toward the center of the Earth?", answers: [{ text: "Magnetism", correct: false }, { text: "Gravity", correct: true }, { text: "Friction", correct: false }, { text: "Inertia", correct: false }] },
+                { question: "Which is the largest organ in the human body?", answers: [{ text: "Heart", correct: false }, { text: "Liver", correct: false }, { text: "Brain", correct: false }, { text: "Skin", correct: true }] },
+                { question: "What gas do plants absorb from the atmosphere?", answers: [{ text: "Oxygen", correct: false }, { text: "Carbon Dioxide", correct: true }, { text: "Nitrogen", correct: false }, { text: "Hydrogen", correct: false }] },
+                { question: "What is the center of an atom called?", answers: [{ text: "Electron", correct: false }, { text: "Proton", correct: false }, { text: "Nucleus", correct: true }, { text: "Neutron", correct: false }] },
+                { question: "What is the study of fossils called?", answers: [{ text: "Biology", correct: false }, { text: "Geology", correct: false }, { text: "Paleontology", correct: true }, { text: "Astrology", correct: false }] },
+                { question: "How many bones are in the adult human body?", answers: [{ text: "206", correct: true }, { text: "208", correct: false }, { text: "201", correct: false }, { text: "212", correct: false }] },
+                { question: "What is the speed of light?", answers: [{ text: "300,000 km/s", correct: true }, { text: "150,000 km/s", correct: false }, { text: "500,000 km/s", correct: false }, { text: "1,000,000 km/s", correct: false }] },
+                { question: "Which element has the chemical symbol 'Au'?", answers: [{ text: "Silver", correct: false }, { text: "Gold", correct: true }, { text: "Copper", correct: false }, { text: "Aluminum", correct: false }] },
+                { question: "What planet is closest to the sun?", answers: [{ text: "Venus", correct: false }, { text: "Mercury", correct: true }, { text: "Mars", correct: false }, { text: "Earth", correct: false }] },
+                { question: "What is the process by which plants make their own food called?", answers: [{ text: "Respiration", correct: false }, { text: "Transpiration", correct: false }, { text: "Photosynthesis", correct: true }, { text: "Pollination", correct: false }] },
+                { question: "What is the main gas found in the air we breathe?", answers: [{ text: "Oxygen", correct: false }, { text: "Hydrogen", correct: false }, { text: "Carbon Dioxide", correct: false }, { text: "Nitrogen", correct: true }] },
+                { question: "What is a group of lions called?", answers: [{ text: "A pack", correct: false }, { text: "A herd", correct: false }, { text: "A pride", correct: true }, { text: "A flock", correct: false }] },
+                { question: "What type of star is the Sun?", answers: [{ text: "Red Giant", correct: false }, { text: "White Dwarf", correct: false }, { text: "Yellow Dwarf", correct: true }, { text: "Blue Giant", correct: false }] }
+            ],
+            history: [
+                { question: "In which year did the Titanic sink?", answers: [{ text: "1905", correct: false }, { text: "1912", correct: true }, { text: "1918", correct: false }, { text: "1923", correct: false }] },
+                { question: "Who was the first President of the United States?", answers: [{ text: "Abraham Lincoln", correct: false }, { text: "Thomas Jefferson", correct: false }, { text: "George Washington", correct: true }, { text: "John Adams", correct: false }] },
+                { question: "The ancient city of Rome was built on how many hills?", answers: [{ text: "5", correct: false }, { text: "7", correct: true }, { text: "9", correct: false }, { text: "3", correct: false }] },
+                { question: "Who discovered penicillin?", answers: [{ text: "Marie Curie", correct: false }, { text: "Albert Einstein", correct: false }, { text: "Alexander Fleming", correct: true }, { text: "Isaac Newton", correct: false }] },
+                { question: "The Renaissance began in which country?", answers: [{ text: "France", correct: false }, { text: "Spain", correct: false }, { text: "England", correct: false }, { text: "Italy", correct: true }] },
+                { question: "What was the name of the ship that brought the Pilgrims to America in 1620?", answers: [{ text: "The Santa Maria", correct: false }, { text: "The Mayflower", correct: true }, { text: "The Titanic", correct: false }, { text: "The Endeavour", correct: false }] },
+                { question: "Who was the first man to walk on the moon?", answers: [{ text: "Buzz Aldrin", correct: false }, { text: "Yuri Gagarin", correct: false }, { text: "Neil Armstrong", correct: true }, { text: "Michael Collins", correct: false }] },
+                { question: "In which country did the Industrial Revolution begin?", answers: [{ text: "United States", correct: false }, { text: "France", correct: false }, { text: "Germany", correct: false }, { text: "Great Britain", correct: true }] },
+                { question: "Which ancient civilization built the pyramids?", answers: [{ text: "The Greeks", correct: false }, { text: "The Romans", correct: false }, { text: "The Egyptians", correct: true }, { text: "The Mayans", correct: false }] },
+                { question: "Who was the queen of ancient Egypt known for her beauty?", answers: [{ text: "Hatshepsut", correct: false }, { text: "Nefertiti", correct: false }, { text: "Cleopatra", correct: true }, { text: "Sobekneferu", correct: false }] },
+                { question: "The Hundred Years' War was fought between which two countries?", answers: [{ text: "England and France", correct: true }, { text: "Spain and Portugal", correct: false }, { text: "Italy and Greece", correct: false }, { text: "Germany and Russia", correct: false }] },
+                { question: "What famous wall was built by the Chinese to protect their border?", answers: [{ text: "The Berlin Wall", correct: false }, { text: "Hadrian's Wall", correct: false }, { text: "The Great Wall of China", correct: true }, { text: "The Western Wall", correct: false }] },
+                { question: "Who invented the telephone?", answers: [{ text: "Thomas Edison", correct: false }, { text: "Alexander Graham Bell", correct: true }, { text: "Nikola Tesla", correct: false }, { text: "Guglielmo Marconi", correct: false }] },
+                { question: "The Magna Carta was signed in what year?", answers: [{ text: "1066", correct: false }, { text: "1215", correct: true }, { text: "1492", correct: false }, { text: "1776", correct: false }] },
+                { question: "Which war was fought between the North and South regions of the United States?", answers: [{ text: "The Revolutionary War", correct: false }, { text: "The War of 1812", correct: false }, { text: "The Civil War", correct: true }, { text: "World War I", correct: false }] }
+            ]
+        };
+
+        let questions = []; 
+        let currentQuestionIndex;
+        let score;
+        let timer;
+        let timeLeft;
+        let wronglyAnsweredQuestions = [];
+        const TIME_LIMIT = 15;
+
+        startBtn.addEventListener('click', setupAndStartQuiz);
+        restartBtn.addEventListener('click', () => {
+             switchScreen(scoreScreen, startScreen);
+        });
+        explainBtn.addEventListener('click', handleExplanationRequest);
+        closeModalBtn.addEventListener('click', () => explanationModal.classList.add('hidden'));
+
+        // --- Main Functions ---
+
+        function switchScreen(hideScreen, showScreen) {
+            hideScreen.classList.add('hidden');
+            showScreen.classList.remove('hidden');
+            showScreen.classList.add('animate-fade-in');
+        }
+
+        async function setupAndStartQuiz() {
+            const topic = topicSelect.value;
+            const difficulty = difficultySelect.value;
+            const numQuestions = parseInt(questionsSelect.value);
+
+            startBtn.disabled = true;
+            startBtnText.textContent = 'Loading...';
+            loadingSpinner.classList.remove('hidden');
+
+            try {
+                if (topic === 'api') {
+                    await fetchQuestionsFromAPI(numQuestions, difficulty);
+                } else {
+                    loadStaticQuestions(topic, numQuestions);
+                }
+                startQuiz();
+            } catch (error) {
+                console.error("Failed to load questions:", error);
+                startBtnText.textContent = 'Failed to load. Try again.';
+                setTimeout(() => {
+                    startBtnText.textContent = 'Start Quiz';
+                }, 2000);
+            } finally {
+                startBtn.disabled = false;
+                loadingSpinner.classList.add('hidden');
+                startBtnText.textContent = 'Start Quiz';
+            }
+        }
+
+        function loadStaticQuestions(topic, amount) {
+            let questionPool = allQuestions[topic];
+            const shuffled = questionPool.sort(() => 0.5 - Math.random());
+            questions = shuffled.slice(0, amount);
+        }
+
+        async function fetchQuestionsFromAPI(amount, difficulty) {
+            try {
+                const url = `https://opentdb.com/api.php?amount=${amount}&difficulty=${difficulty}&type=multiple`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`API call failed with status: ${response.status}`);
+                const data = await response.json();
+                if (data.response_code !== 0) {
+                    alert('Not enough questions found for this selection. Please try a different combination.');
+                    loadStaticQuestions('general', amount); // Fallback
+                    return;
+                };
+                
+                questions = data.results.map(apiQuestion => {
+                    const incorrectAnswers = apiQuestion.incorrect_answers.map(text => ({ text: decodeHTMLEntities(text), correct: false }));
+                    const correctAnswer = { text: decodeHTMLEntities(apiQuestion.correct_answer), correct: true };
+                    const allAnswers = [...incorrectAnswers, correctAnswer];
+                    for (let i = allAnswers.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [allAnswers[i], allAnswers[j]] = [allAnswers[j], allAnswers[i]];
+                    }
+                    return { question: decodeHTMLEntities(apiQuestion.question), answers: allAnswers };
+                });
+            } catch (error) {
+                console.error('Fetch error:', error);
+                alert('Could not fetch questions from the web. Using a default set of questions.');
+                loadStaticQuestions('general', amount);
+            }
+        }
+
+        function decodeHTMLEntities(text) {
+            const textarea = document.createElement('textarea');
+            textarea.innerHTML = text;
+            return textarea.value;
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            wronglyAnsweredQuestions = [];
+            switchScreen(startScreen, quizScreen);
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            if (currentQuestionIndex >= questions.length) {
+                showScore();
+                return;
+            }
+
+            let currentQuestion = questions[currentQuestionIndex];
+            questionText.innerText = currentQuestion.question;
+            questionText.className = 'text-xl sm:text-2xl font-bold mb-6 text-slate-900 question-text-animation';
+            progressText.innerText = `Question ${currentQuestionIndex + 1}/${questions.length}`;
+
+            currentQuestion.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('answer-btn', 'w-full', 'bg-white', 'text-slate-700', 'font-medium', 'py-3', 'px-4', 'rounded-lg', 'border-2', 'border-slate-300', 'hover:bg-slate-50', 'text-left', 'answer-btn-animation');
+                button.style.animationDelay = `${100 * index}ms`;
+                button.dataset.correct = answer.correct;
+                button.addEventListener('click', selectAnswer);
+                answerButtons.appendChild(button);
+            });
+            
+            startTimer();
+        }
+        
+        function selectAnswer(e) {
+            clearInterval(timer);
+            const selectedButton = e.target;
+            const isCorrect = selectedButton.dataset.correct === 'true';
+
+            if (isCorrect) {
+                score++;
+                selectedButton.classList.add('correct');
+                feedbackText.innerText = "Correct!";
+                feedbackText.classList.add('text-green-500', 'animate-fade-in');
+            } else {
+                selectedButton.classList.add('incorrect');
+                feedbackText.innerText = "Wrong Answer!";
+                feedbackText.classList.add('text-red-500', 'animate-fade-in');
+                wronglyAnsweredQuestions.push(questions[currentQuestionIndex]);
+            }
+            
+            Array.from(answerButtons.children).forEach(button => {
+                if (button.dataset.correct === 'true') button.classList.add('correct');
+                else if (button !== selectedButton) button.style.opacity = '0.5';
+                button.disabled = true;
+            });
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 1800);
+        }
+
+        function showScore() {
+            switchScreen(quizScreen, scoreScreen);
+            if (wronglyAnsweredQuestions.length > 0) {
+                explainBtn.classList.remove('hidden');
+            } else {
+                explainBtn.classList.add('hidden');
+            }
+            animateScore(score, questions.length);
+        }
+
+        function animateScore(finalScore, totalQuestions) {
+            let currentScore = 0;
+            scoreText.innerText = `0 / ${totalQuestions}`;
+            if (finalScore === 0) return;
+            const interval = setInterval(() => {
+                currentScore++;
+                scoreText.innerText = `${currentScore} / ${totalQuestions}`;
+                if (currentScore >= finalScore) clearInterval(interval);
+            }, 50);
+        }
+        
+        function startTimer(){
+            timeLeft = TIME_LIMIT;
+            timerText.innerText = timeLeft;
+            timerBar.style.width = '100%';
+            timerBar.classList.remove('bg-yellow-500', 'bg-red-500');
+            timerBar.classList.add('bg-indigo-600');
+
+            timer = setInterval(() => {
+                timeLeft--;
+                timerText.innerText = timeLeft;
+                timerBar.style.width = `${(timeLeft / TIME_LIMIT) * 100}%`;
+                
+                if (timeLeft < 8 && timeLeft > 3) timerBar.classList.replace('bg-indigo-600', 'bg-yellow-500');
+                if (timeLeft <= 3) timerBar.classList.replace('bg-yellow-500', 'bg-red-500');
+                if (timeLeft < 0) {
+                    clearInterval(timer);
+                    timeUp();
+                }
+            }, 1000);
+        }
+
+        function timeUp() {
+            feedbackText.innerText = "Time's up!";
+            feedbackText.classList.add('text-red-500', 'animate-fade-in');
+            wronglyAnsweredQuestions.push(questions[currentQuestionIndex]);
+            
+            Array.from(answerButtons.children).forEach(button => {
+                if(button.dataset.correct === 'true') button.classList.add('correct');
+                button.disabled = true;
+                button.style.opacity = '0.5';
+            });
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 1800);
+        }
+
+        function resetState() {
+            clearInterval(timer);
+            feedbackText.innerText = '';
+            feedbackText.classList.remove('text-green-500', 'text-red-500', 'animate-fade-in');
+            questionText.className = 'text-xl sm:text-2xl font-bold mb-6 text-slate-900';
+            while (answerButtons.firstChild) answerButtons.removeChild(answerButtons.firstChild);
+        }
+        
+        // --- Gemini API Feature ---
+
+        async function handleExplanationRequest() {
+            explanationModal.classList.remove('hidden');
+            explanationLoader.classList.remove('hidden');
+            explanationTextContainer.innerHTML = '';
+
+            const prompt = `
+                You are a helpful quiz assistant. For the following questions that I answered incorrectly, please provide a concise, easy-to-understand explanation for why the correct answer is right.
+                Format your response in Markdown. For each question, use a heading like "### Question: [The Question]" and then provide the explanation below it.
+                Here are the questions:
+                ${wronglyAnsweredQuestions.map(q => `
+                - **Question**: "${q.question}"
+                - **Correct Answer**: "${q.answers.find(a => a.correct).text}"
+                `).join('')}
+            `;
+            
+            try {
+                const apiKey = ""; // API key is handled by the environment.
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API call failed with status: ${response.status}`);
+                
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    explanationTextContainer.innerHTML = markdownToHtml(text);
+                } else {
+                    explanationTextContainer.innerText = 'Sorry, I could not generate explanations at this time.';
+                }
+
+            } catch (error) {
+                console.error('Error fetching explanations:', error);
+                explanationTextContainer.innerText = 'An error occurred while fetching explanations. Please try again later.';
+            } finally {
+                explanationLoader.classList.add('hidden');
+            }
+        }
+        
+        function markdownToHtml(md) {
+            // A simple converter for the expected format
+            return md
+                .replace(/### (.*?)\n/g, '<h3 class="text-xl font-bold text-slate-800 mt-6 mb-2">$1</h3>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
+                .replace(/^- (.*$)/gim, '<li class="list-disc list-inside ml-4 mb-1">$1</li>')
+                .replace(/\n/g, '<br>')
+                .replace(/<br><h3/g, '<h3') // clean up extra space before headings
+                .replace(/<br><li/g, '<li'); // clean up extra space before list items
+        }
+
+    </script>
+</body>
+</html>
